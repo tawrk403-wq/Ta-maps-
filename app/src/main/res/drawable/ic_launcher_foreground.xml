@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 46dp square has a 65dp diagonal, staying completely inside the 66dp adaptive icon safe circle -->
+    <item
+        android:width="46dp"
+        android:height="46dp"
+        android:drawable="@drawable/ic_tamaps_logo"
+        android:gravity="center" />
+</layer-list>

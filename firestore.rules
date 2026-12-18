@@ -1,0 +1,366 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email == 'tawrk403@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidLatLon(lat, lon) {
+      return lat is number && lat >= -90 && lat <= 90 &&
+             lon is number && lon >= -180 && lon <= 180;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.homeProvince is string && data.homeProvince.size() >= 2 && data.homeProvince.size() <= 60 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.role in ['user', 'admin'] &&
+             data.accountStatus in ['active', 'suspended'] &&
+             data.voiceLanguage in ['en', 'ur'] &&
+             data.units in ['metric', 'imperial'] &&
+             data.preferredMapType in ['standard', 'satellite', 'terrain', '3d'] &&
+             data.historyRecordingEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedPlace(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.address is string && data.address.size() <= 240 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.listName is string && data.listName.size() >= 1 && data.listName.size() <= 60 &&
+             data.province is string && data.province.size() >= 1 && data.province.size() <= 60 &&
+             isValidLatLon(data.latitude, data.longitude) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 400)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLocationHistory(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 120 &&
+             data.address is string && data.address.size() <= 240 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.actionType in ['visited', 'searched', 'navigated'] &&
+             isValidLatLon(data.latitude, data.longitude) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAdminRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCommunitySubmission(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.submissionType in ['missing_place', 'correction', 'road_info', 'road_closure', 'place_details'] &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 4 && data.description.size() <= 600 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.province is string && data.province.size() >= 1 && data.province.size() <= 60 &&
+             isValidLatLon(data.latitude, data.longitude) &&
+             data.status in ['pending', 'auto_approved', 'approved', 'rejected'] &&
+             data.validationRisk in ['low', 'medium', 'high'] &&
+             (!('moderatorNote' in data) || (data.moderatorNote is string && data.moderatorNote.size() <= 300)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoadReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.roadName is string && data.roadName.size() >= 2 && data.roadName.size() <= 120 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+             data.province is string && data.province.size() >= 1 && data.province.size() <= 60 &&
+             data.severity in ['smooth', 'moderate', 'heavy', 'closure'] &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 400 &&
+             isValidLatLon(data.latitude, data.longitude) &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+             data.screenName is string && data.screenName.size() >= 1 && data.screenName.size() <= 60 &&
+             data.status in ['open', 'in_review', 'resolved'] &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 600)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppConfig(data) {
+      return data.configType in ['announcement', 'provider', 'category', 'package_meta'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subtitle is string && data.subtitle.size() <= 240 &&
+             data.value is string && data.value.size() <= 400 &&
+             data.enabled is bool &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.adminId is string && data.adminId == request.auth.uid &&
+             data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 120 &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+             data.targetPath is string && data.targetPath.size() >= 1 && data.targetPath.size() <= 200 &&
+             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 400 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 1. User profiles & PII isolation
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'user' &&
+                       incoming().accountStatus == 'active' &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'homeProvince', 'role', 'accountStatus', 'voiceLanguage', 'units', 'preferredMapType', 'historyRecordingEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'homeProvince', 'photoUrl', 'role', 'accountStatus', 'voiceLanguage', 'units', 'preferredMapType', 'historyRecordingEnabled', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isOwner(userId) &&
+                          incoming().role == existing().role &&
+                          incoming().accountStatus == existing().accountStatus &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'homeProvince', 'photoUrl', 'voiceLanguage', 'units', 'preferredMapType', 'historyRecordingEnabled', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['role', 'accountStatus', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Saved places subcollection (owner isolated via path wildcard)
+      match /saved_places/{placeId} {
+        allow get: if isValidId(userId) && isValidId(placeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(placeId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'name', 'address', 'category', 'listName', 'province', 'latitude', 'longitude', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'address', 'category', 'listName', 'province', 'latitude', 'longitude', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidSavedPlace(incoming());
+
+        allow update: if isValidId(userId) && isValidId(placeId) &&
+                         isOwner(userId) &&
+                         isValidSavedPlace(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'address', 'category', 'listName', 'province', 'latitude', 'longitude', 'notes', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(placeId) && isOwner(userId);
+      }
+
+      // Location history subcollection (owner isolated via path wildcard)
+      match /location_history/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(entryId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'placeName', 'address', 'category', 'actionType', 'latitude', 'longitude', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'placeName', 'address', 'category', 'actionType', 'latitude', 'longitude', 'createdAt']) &&
+                         isValidLocationHistory(incoming());
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+    }
+
+    // 2. Admin registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(adminId) &&
+                               isAdmin() &&
+                               incoming().keys().hasAll(['userId', 'email', 'grantedBy', 'createdAt']) &&
+                               incoming().keys().hasOnly(['userId', 'email', 'grantedBy', 'createdAt']) &&
+                               isValidAdminRecord(incoming());
+      allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+    }
+
+    // 3. Community submissions (validation + moderation)
+    match /community_submissions/{submissionId} {
+      allow get: if isValidId(submissionId) &&
+                    isSignedIn() &&
+                    (existing().userId == request.auth.uid ||
+                     existing().status in ['auto_approved', 'approved'] ||
+                     isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().userId == request.auth.uid ||
+                      existing().status in ['auto_approved', 'approved'] ||
+                      isAdmin());
+
+      allow create: if isValidId(submissionId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'authorName', 'submissionType', 'title', 'description', 'category', 'province', 'latitude', 'longitude', 'status', 'validationRisk', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'authorName', 'submissionType', 'title', 'description', 'category', 'province', 'latitude', 'longitude', 'status', 'validationRisk', 'moderatorNote', 'createdAt', 'updatedAt']) &&
+                       isValidCommunitySubmission(incoming()) &&
+                       (
+                         incoming().status == 'pending' ||
+                         (incoming().status == 'auto_approved' &&
+                          incoming().validationRisk == 'low' &&
+                          incoming().submissionType in ['missing_place', 'place_details'])
+                       );
+
+      allow update: if isValidId(submissionId) &&
+                       isSignedIn() &&
+                       isValidCommunitySubmission(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'moderatorNote', 'updatedAt'])) ||
+                         (existing().userId == request.auth.uid &&
+                          existing().status == 'pending' &&
+                          incoming().status == 'pending' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'province', 'latitude', 'longitude', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(submissionId) &&
+                       (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+    }
+
+    // 4. Road & traffic reports
+    match /road_reports/{reportId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isValidId(reportId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'title', 'roadName', 'city', 'province', 'severity', 'description', 'latitude', 'longitude', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'roadName', 'city', 'province', 'severity', 'description', 'latitude', 'longitude', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidRoadReport(incoming());
+
+      allow update: if isValidId(reportId) &&
+                       isSignedIn() &&
+                       isValidRoadReport(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isOwner(existing().userId) || isAdmin()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'roadName', 'severity', 'description', 'active', 'updatedAt']);
+
+      allow delete: if isValidId(reportId) &&
+                       (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+    }
+
+    // 5. Support & problem reports
+    match /support_reports/{reportId} {
+      allow get: if isValidId(reportId) &&
+                    isSignedIn() &&
+                    (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(reportId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'open' &&
+                       incoming().keys().hasAll(['userId', 'subject', 'category', 'description', 'screenName', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'subject', 'category', 'description', 'screenName', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       isValidSupportReport(incoming());
+
+      allow update: if isValidId(reportId) &&
+                       isAdmin() &&
+                       isValidSupportReport(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // 6. Admin-managed app configuration (announcements, providers, categories, map package metadata)
+    match /app_config/{configId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isValidId(configId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['configType', 'title', 'subtitle', 'value', 'enabled', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['configType', 'title', 'subtitle', 'value', 'enabled', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       isValidAppConfig(incoming());
+
+      allow update: if isValidId(configId) &&
+                       isAdmin() &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'value', 'enabled', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    // 7. Immutable admin audit logs
+    match /admin_audit_logs/{logId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidId(logId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['adminId', 'adminEmail', 'action', 'targetPath', 'summary', 'createdAt']) &&
+                       incoming().keys().hasOnly(['adminId', 'adminEmail', 'action', 'targetPath', 'summary', 'createdAt']) &&
+                       isValidAuditLog(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}

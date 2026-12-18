@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">TA MAPS</string>
+    <string name="app_tagline">Explore More. Discover Everything.</string>
+    <string name="publisher_name">Taha Ali Brothers</string>
+    <string name="country_focus">Pakistan</string>
+    <string name="search_hint">Search cities, roads, mosques, hospitals…</string>
+    <string name="sheru_title">Sheru Bhai</string>
+    <string name="sheru_subtitle">Your Personal TA MAPS Guide</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="offline_notice">Offline Mode — Using cached data and downloaded maps</string>
+</resources>

@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated TA MAPS user profile and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "fullName": { "type": "string", "description": "User display or full name." },
+        "email": { "type": "string", "description": "User email address." },
+        "homeProvince": { "type": "string", "description": "Preferred province or territory in Pakistan." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "Account role." },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"], "description": "Account status." },
+        "voiceLanguage": { "type": "string", "enum": ["en", "ur"], "description": "Preferred voice guidance language." },
+        "units": { "type": "string", "enum": ["metric", "imperial"], "description": "Distance display units." },
+        "preferredMapType": { "type": "string", "enum": ["standard", "satellite", "terrain", "3d"], "description": "Default map mode." },
+        "historyRecordingEnabled": { "type": "boolean", "description": "Whether location history recording is enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "fullName", "email", "homeProvince", "role", "accountStatus", "voiceLanguage", "units", "preferredMapType", "historyRecordingEnabled", "createdAt", "updatedAt"]
+    },
+    "SavedPlace": {
+      "title": "SavedPlace",
+      "description": "User-saved place or favourite location inside a custom list.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "category": { "type": "string" },
+        "listName": { "type": "string" },
+        "province": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "address", "category", "listName", "province", "latitude", "longitude", "createdAt", "updatedAt"]
+    },
+    "LocationHistoryEntry": {
+      "title": "LocationHistoryEntry",
+      "description": "User-controlled location search, visit, or navigation history entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "placeName": { "type": "string" },
+        "address": { "type": "string" },
+        "category": { "type": "string" },
+        "actionType": { "type": "string", "enum": ["visited", "searched", "navigated"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "placeName", "address", "category", "actionType", "latitude", "longitude", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authoritative administrator role entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "grantedBy", "createdAt"]
+    },
+    "CommunitySubmission": {
+      "title": "CommunitySubmission",
+      "description": "Community map contribution entering automated validation or moderation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "submissionType": { "type": "string", "enum": ["missing_place", "correction", "road_info", "road_closure", "place_details"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "province": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "auto_approved", "approved", "rejected"] },
+        "validationRisk": { "type": "string", "enum": ["low", "medium", "high"] },
+        "moderatorNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "submissionType", "title", "description", "category", "province", "latitude", "longitude", "status", "validationRisk", "createdAt", "updatedAt"]
+    },
+    "RoadReport": {
+      "title": "RoadReport",
+      "description": "Community or admin reported road traffic and closure condition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "roadName": { "type": "string" },
+        "city": { "type": "string" },
+        "province": { "type": "string" },
+        "severity": { "type": "string", "enum": ["smooth", "moderate", "heavy", "closure"] },
+        "description": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "roadName", "city", "province", "severity", "description", "latitude", "longitude", "active", "createdAt", "updatedAt"]
+    },
+    "SupportReport": {
+      "title": "SupportReport",
+      "description": "User complaint or problem report for support and admin review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "screenName": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "in_review", "resolved"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "category", "description", "screenName", "status", "createdAt", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Admin-managed app announcements, data providers, categories, and map package metadata.",
+      "type": "object",
+      "properties": {
+        "configType": { "type": "string", "enum": ["announcement", "provider", "category", "package_meta"] },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "value": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configType", "title", "subtitle", "value", "enabled", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable audit log of sensitive administrator actions.",
+      "type": "object",
+      "properties": {
+        "adminId": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetPath": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminId", "adminEmail", "action", "targetPath", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user private profile and preferences."
+    },
+    "/users/{userId}/saved_places/{placeId}": {
+      "schema": { "$ref": "#/entities/SavedPlace" },
+      "description": "User-saved places and custom lists."
+    },
+    "/users/{userId}/location_history/{entryId}": {
+      "schema": { "$ref": "#/entities/LocationHistoryEntry" },
+      "description": "User location history entries."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized administrator registry."
+    },
+    "/community_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/CommunitySubmission" },
+      "description": "User-submitted map corrections and missing places."
+    },
+    "/road_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/RoadReport" },
+      "description": "Road conditions, traffic notes, and closures."
+    },
+    "/support_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SupportReport" },
+      "description": "Support tickets and problem reports."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Admin-managed announcements, providers, and map package catalog."
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable admin action audit trail."
+    }
+  }
+}

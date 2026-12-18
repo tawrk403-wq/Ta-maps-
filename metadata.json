@@ -1,0 +1,6 @@
+{
+  "name": "TA MAPS",
+  "description": "TA MAPS — Android-first mapping, navigation, offline maps, and exploration platform for Pakistan by Taha Ali Brothers, guided by Sheru Bhai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
